@@ -1,14 +1,17 @@
+import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 
 export async function POST(req) {
   try {
-    const { firstName, lastName, email, company, issue } = await req.json();
+    const { firstName, lastName, email, company, issue, website } =
+      await req.json();
 
+    if (website) return NextResponse.json({ success: true });
     // ✅ Setup transporter using .env variables
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port: Number(process.env.SMTP_PORT) || 465,
-      secure: true, // true for port 465, false for others like 587
+      secure: true,
       auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS,

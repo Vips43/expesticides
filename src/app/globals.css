@@ -30,6 +30,9 @@
   .rotate-x-90 {
     transform: rotateX(90deg);
   }
+  .input {
+    @apply w-full px-5 py-4 bg-slate-200 border-transparent focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 rounded-xl transition-all outline-none text-slate-900 file:bg-blue-600 file:p-2 file:text-white;
+  } 
 }
 
 body {
@@ -38,7 +41,9 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-.scrollbar-hidden::-webkit-scrollbar{display: none;}
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
 
 /* Infinite marquee animation */
 @keyframes marquee {

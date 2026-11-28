@@ -14,7 +14,7 @@ export default function Navbar() {
   const [desktopActiveCategory, setDesktopActiveCategory] = useState(null);
 
   const path = usePathname();
-  
+
   const toggleTab = (tabName) => {
     setActiveTab(activeTab === tabName ? null : tabName);
   };
@@ -49,7 +49,8 @@ export default function Navbar() {
     "PEST LIBRARY",
     "ABOUT US",
     "CONTACT US",
-    "Download"
+    "Download",
+    "Join Us"
   ];
 
   const subLinks = [
@@ -97,7 +98,6 @@ export default function Navbar() {
 
         {/* --- Left Side: Mobile Toggle & Desktop Links --- */}
         <div className="flex items-center flex-1">
-          {/* Mobile Menu Toggle */}
           <button
             onClick={() => setIsOpen(!isOpen)}
             className="lg:hidden p-2 text-black focus:outline-none border rounded-lg border-gray-400"
@@ -203,7 +203,6 @@ export default function Navbar() {
       </div>
 
       {/* --- Mobile Dropdown Menu --- */}
-      {/* FIX: Handled standard screen height issues with fixed positioning, viewport-based height limits, and scrolling capabilities */}
       <div
         className={`lg:hidden fixed top-16 left-0 right-0 bg-white border-t border-gray-200 shadow-xl transition-all duration-300 uppercase overflow-y-auto ${isOpen ? "max-h-[calc(100vh-4rem)] opacity-100" : "max-h-0 opacity-0 pointer-events-none"
           }`}
@@ -224,12 +223,11 @@ export default function Navbar() {
                 </button>
 
                 <div
-                  className={`grid transition-all duration-200 ease-in-out ${activeTab === item ? "grid-rows-[1fr] pb-2" : "grid-rows-[0fr]"
-                    }`}
+                  className={`grid transition-all duration-200 ease-in-out ${activeTab === item ? "grid-rows-[1fr] pb-2" : "grid-rows-[0fr]"}`}
                 >
                   <div className="overflow-hidden">
-                    {/* FIX: Added max-height with native overflow scrolling directly for the nested download folders */}
-                    <ul className="list-none m-0 p-0 pl-4 bg-gray-50/50 max-h-[350px] overflow-y-auto shadow-inner border-y border-gray-100">
+
+                    <ul className="list-none m-0 p-0 pl-4 bg-gray-50/50 max-h-88 overflow-y-auto shadow-inner border-y border-gray-100">
                       {subLinks.map((s, i) => (
                         <li key={i} className="border-b border-gray-100/50 last:border-none">
                           <span className="block px-6 py-2 text-xs font-bold text-gray-400 tracking-wider">

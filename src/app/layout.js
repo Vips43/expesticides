@@ -24,7 +24,7 @@ export default function RootLayout({ children }) {
           src="https://checkout.razorpay.com/v1/checkout.js"
           strategy="lazyOnload"
         />
-        <FloatingDiyas />
+        {/* <FloatingDiyas /> */}
         <Navbar />
         <BookServiceModal />
         <Chatbot />

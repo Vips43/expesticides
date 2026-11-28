@@ -10,21 +10,8 @@ import {
 } from "react-icons/fa";
 
 export default function ContactUsPage() {
-  // const [formData, setFormData] = useState({
-  //   firstName: "",
-  //   lastName: "",
-  //   phone: "",
-  //   email: "",
-  //   company: "",
-  //   issue: "",
-  // });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState("");
-
-  // const handleChange = (e) => {
-  //   const { name, value } = e.target;
-  //   setFormData((prev) => ({ ...prev, [name]: value }));
-  // };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -33,6 +20,11 @@ export default function ContactUsPage() {
 
     const formObj = new FormData(e.target);
     const formData = Object.fromEntries(formObj.entries());
+
+    if (formObj.get("website")) {
+      setIsSubmitting(false);
+      return;
+    }
 
     try {
       const res = await fetch("/api/contact", {
@@ -176,7 +168,7 @@ export default function ContactUsPage() {
 
           {/* RIGHT: Modern Form Card */}
           <div className="lg:col-span-7">
-            <div className="bg-white p-8 md:p-12 rounded-[2rem] shadow-2xl border border-slate-100 relative overflow-hidden">
+            <div className="bg-white p-8 md:p-12 rounded-lg shadow-2xl border border-slate-100 relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 bg-blue-600/5 rounded-full blur-3xl"></div>
 
               <h2 className="text-3xl font-bold text-slate-900 mb-2">
@@ -189,66 +181,65 @@ export default function ContactUsPage() {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-xs font-black uppercase text-slate-400 tracking-widest">
+                    <label className="text-xs font-black uppercase tracking-widest">
                       First Name *
                     </label>
                     <input
                       type="text"
                       name="firstName"
                       required
-                      className="w-full px-5 py-4 bg-slate-50 border-transparent focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 rounded-xl transition-all outline-none text-slate-900"
+                      className="input"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-black uppercase text-slate-400 tracking-widest">
-                      Last Name
-                    </label>
+
+                  <div className="absolute left-[-9999px]" aria-hidden="true">
+                    <label htmlFor="website">Leave this field empty</label>
                     <input
                       type="text"
-                      name="lastName"
-                      className="w-full px-5 py-4 bg-slate-50 border-transparent focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 rounded-xl transition-all outline-none text-slate-900"
+                      id="website"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-black uppercase tracking-widest">
+                      Last Name
+                    </label>
+                    <input type="text" name="lastName" className="input" />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-xs font-black uppercase text-slate-400 tracking-widest">
+                    <label className="text-xs font-black uppercase tracking-widest">
                       Phone *
                     </label>
-                    <input
-                      type="tel"
-                      name="phone"
-                      required
-                      className="w-full px-5 py-4 bg-slate-50 border-transparent focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 rounded-xl transition-all outline-none text-slate-900"
-                    />
+                    <input type="tel" name="phone" required className="input" />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-black uppercase text-slate-400 tracking-widest">
+                    <label className="text-xs font-black uppercase tracking-widest">
                       Email *
                     </label>
                     <input
                       type="email"
                       name="email"
                       required
-                      className="w-full px-5 py-4 bg-slate-50 border-transparent focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 rounded-xl transition-all outline-none text-slate-900"
+                      className="input"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-black uppercase text-slate-400 tracking-widest">
+                  <label className="text-xs font-black uppercase tracking-widest">
                     Company Name
                   </label>
-                  <input
-                    type="text"
-                    name="company"
-                    className="w-full px-5 py-4 bg-slate-50 border-transparent focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 rounded-xl transition-all outline-none text-slate-900"
-                  />
+                  <input type="text" name="company" className="input" />
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-xs font-black uppercase text-slate-400 tracking-widest">
+                  <label className="text-xs font-black uppercase tracking-widest">
                     How can we help? *
                   </label>
                   <textarea
@@ -256,7 +247,7 @@ export default function ContactUsPage() {
                     rows="4"
                     required
                     placeholder="Briefly describe your pest concern..."
-                    className="w-full px-5 py-4 bg-slate-50 border-transparent focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 rounded-xl transition-all outline-none text-slate-900 resize-none"></textarea>
+                    className="w-full px-5 py-4 bg-slate-200 border-transparent focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100 rounded-xl transition-all outline-none text-slate-900 resize-none"></textarea>
                 </div>
 
                 <button
