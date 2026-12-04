@@ -6,6 +6,7 @@ const positionsOptions = [
   { label: "Operator", value: "operator" },
   { label: "Sales Representative", value: "sales" },
   { label: "Field Officer", value: "field_officer" },
+  { label: "Other", value: "other" },
 ];
 
 const statusOptions = [
@@ -82,7 +83,7 @@ function JoinUsForm() {
       <div className='w-full max-w-2xl mx-auto'>
         <form onSubmit={handleSubmit} className='border border-blue-700 rounded-lg bg-white shadow-2xl shadow-blue-700'>
 
-          <h3 className='text-3xl font-semibold text-center my-6 whitespace-nowrap'>
+          <h3 className='text-base md:text-3xl font-semibold text-center my-6 whitespace-nowrap'>
             Work with us — Express Pesticides Pvt Ltd
           </h3>
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-4 p-6'>
@@ -145,7 +146,7 @@ function JoinUsForm() {
 
             <div className='col-span-full grid gap-1'>
               <label htmlFor="message" className='text-sm font-medium'>
-                Type your Message
+                Type your Message <span className='text-red-600 text-base'>*</span>
               </label>
               <textarea
                 name="message"
@@ -180,7 +181,7 @@ function InputField({ label = '', name = '', type = 'text', selected, ...props }
   return (
     <div className='grid gap-1'>
       <label htmlFor={name} className='text-sm font-medium'>
-        {label}
+        {label}{props.required && <span className='text-red-600 text-base'>*</span>}
       </label>
       <input
         type={type}

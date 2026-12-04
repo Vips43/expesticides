@@ -7,6 +7,7 @@ import { holidays, mockPincodes } from "@/data/bookservicemodelData.js";
 import { toast } from "@/lib/toast.js";
 import { getCoupons } from "@/app/actions/coupon.js";
 import useCouponStore from "@/store/couponStore.js";
+import pincodeData from '@/data/pincodes.json';
 
 const PREFERRED_TIME_SLOTS = [
   "9–11 AM",
@@ -122,6 +123,9 @@ export default function BookServiceModal() {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
 
+    if (name === "servicePincode" && value.length === 6 && value !== pincode) {
+      alert(`You enquired for ${pincode} and your service pincode is ${value}, are you sure want to continue with ${value}`)
+    }
     if (name === "dateOfService" || name === "firstServiceDate") {
       const now = new Date();
       const tomorrow = new Date(now.setDate(now.getDate() + 1))
@@ -149,41 +153,38 @@ export default function BookServiceModal() {
 
   // Pincode Lookup API
   useEffect(() => {
-    if (formData.servicePincode.length !== 6) return;
+    const code = formData.servicePincode;
 
-    async function verifyPincode() {
-      try {
-        const res = await fetch(`/api/pincode?code=${formData.servicePincode}`);
-        const data = await res.json();
-        const info = Array.isArray(data) ? data[0] : data;
+    if (code.length !== 6) return;
 
-        if (!mockPincodes.includes(formData.servicePincode)) {
-          alert("Area is not serviceable");
-          setFormData((prev) => ({
-            ...prev,
-            servicePincode: "",
-            serviceLocation: "",
-            serviceCity: "",
-          }));
-          return;
-        }
+    const matches = pincodeData.filter(
+      (item) => item.pincode === code
+    );
 
-        if (info?.subDistrict && info?.district) {
-          const city =
-            info.subDistrict.split(" ")[0] === info.district
-              ? info.place.split(" ")[0]
-              : info.subDistrict.split(/[ (]/)[0];
-          setFormData((prev) => ({
-            ...prev,
-            serviceLocation: city,
-            serviceCity: info.district,
-          }));
-        }
-      } catch (err) {
-        console.error("Pincode lookup failed:", err);
-      }
+    // Check if at least one delivery office exists
+    const info = matches.find(
+      (item) => item.delivery_status === "Delivery"
+    );
+
+    if (!info) {
+      alert("Area is not serviceable");
+
+      setFormData((prev) => ({
+        ...prev,
+        servicePincode: "",
+        serviceLocation: "",
+        serviceCity: "",
+      }));
+
+      return;
     }
-    verifyPincode();
+
+    setFormData((prev) => ({
+      ...prev,
+      serviceLocation: info.office_name.replace(/\s+(S\.O|B\.O|H\.O)$/i, ""),
+      serviceCity: info.circle,
+    }));
+
   }, [formData.servicePincode]);
 
   useEffect(() => {
