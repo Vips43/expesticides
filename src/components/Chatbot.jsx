@@ -238,9 +238,9 @@ const conversationTree = {
   // Dynamically create service nodes below...
   // We'll manually add each service node using the servicesData content.
   // (nodes inserted further in the object)
+  // *Effective Date:* **10 November 2025**
   refund_policy: {
     message: `**Refund Policy**  
-*Effective Date:* **10 November 2025**
 
 **Eligibility**  
 • Refunds only if cancellation is made **within the allowed window** (see Cancellation Policy).  
@@ -250,7 +250,7 @@ const conversationTree = {
 Approved refunds will be credited to your original payment method within **7–9 business days**.
 
 **Contact**  
-Email us at **info@expresspesticides.com** for any refund help.`,
+Email us at **epcorn@yahoo.in** for any refund help.`,
     options: [
       { text: "Cancellation Policy", nextStep: "cancellation_policy" },
       { text: "Email for Refund Help", nextStep: "contact_email" },
@@ -258,16 +258,16 @@ Email us at **info@expresspesticides.com** for any refund help.`,
     ],
   },
 
+  // *Effective Date:* **10 November 2025**
   cancellation_policy: {
     message: `**Cancellation Policy**  
-*Effective Date:* **10 November 2025**
 
 **Window**  
 You may cancel **up to 24 hours** before the scheduled service.  
 Cancellations after this period are **not eligible for a refund**.
 
 **How to Cancel**  
-• Email **info@expresspesticides.com**  
+• Email **epcorn@yahoo.in**  
 • Or use the contact number in your **booking confirmation email**.`,
     options: [
       { text: "Refund Policy", nextStep: "refund_policy" },
@@ -278,7 +278,7 @@ Cancellations after this period are **not eligible for a refund**.
 
   contact_email: {
     message:
-      "Drop us a mail at **info@expresspesticides.com**.\nWe reply within **24 hours** on working days.",
+      "Drop us a mail at **epcorn@yahoo.in**.\nWe reply within **24 hours** on working days.",
     options: [{ text: "Back to menu", nextStep: "start" }],
   },
 
@@ -422,11 +422,10 @@ export default function Chatbot() {
                 className={`flex ${msg.from === "user" ? "justify-end" : "justify-start"}`}
               >
                 <div
-                  className={`max-w-[82%] p-3 rounded-2xl shadow-sm whitespace-pre-line ${
-                    msg.from === "user"
+                  className={`max-w-[82%] p-3 rounded-2xl shadow-sm whitespace-pre-line ${msg.from === "user"
                       ? "bg-blue-600 text-white"
                       : "bg-white text-gray-800 border border-gray-200"
-                  }`}
+                    }`}
                 >
                   {renderMessage(msg.text)}
                 </div>

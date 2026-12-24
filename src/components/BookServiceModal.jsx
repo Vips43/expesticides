@@ -8,6 +8,7 @@ import { toast } from "@/lib/toast.js";
 import { getCoupons } from "@/app/actions/coupon.js";
 import useCouponStore from "@/store/couponStore.js";
 import pincodeData from '@/data/pincodes.json';
+import Link from "next/link.js";
 
 const PREFERRED_TIME_SLOTS = [
   "9–11 AM",
@@ -828,7 +829,7 @@ export default function BookServiceModal() {
                         onChange={(e) => setAcceptCondition(e.target.checked)}
                       />
                       <label htmlFor="termsAccept">
-                        I hereby accept all service conditions and policies.
+                        I hereby accept all service <Link href={'/privacy-policy'} className="underline text-blue-600 font-semibold">Terms and conditions</Link> and policies. Please refer to our terms and conditions.
                       </label>
                     </div>
 

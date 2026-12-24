@@ -2,59 +2,57 @@
 
 import Image from "next/image";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, EffectCube } from "swiper/modules";
+import { Autoplay, EffectFade } from "swiper/modules";
 
-// Import Swiper core styles
 import "swiper/css";
+import "swiper/css/effect-fade";
+
 import { images } from "@/data/herosectionData";
 
-const blurPlaceholder =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+function SlideImage({ slide, index, variant }) {
+  const src = variant === "mobile" ? slide.sm : slide.lg;
+  const isStatic = typeof src !== "string";
+
+  return (
+    <Image
+      src={src}
+      alt={slide.alt ?? `Hero banner ${index + 1}`}
+      fill
+      priority={index === 0}
+      placeholder={isStatic ? "blur" : "empty"}
+      className="object-cover"
+      sizes={variant === "mobile" ? "100vw" : "(min-width: 1024px) 100vw, 0px"}
+    />
+  );
+}
 
 export default function HeroSection() {
   return (
-    <section className="w-full relative bg-black">
+    <section className="w-full relative bg-black overflow-hidden">
       <Swiper
-        modules={[Autoplay, EffectCube]}
-        speed={1000}
+        modules={[Autoplay, EffectFade]}
+        effect="fade"
+        fadeEffect={{ crossFade: true }}
+        speed={900}
         autoplay={{
-          delay: 3000,
+          delay: 4500,
           disableOnInteraction: false,
+          pauseOnMouseEnter: true,
         }}
         loop={images.length > 1}
-        className="w-full h-full"
+        className="w-full"
       >
         {images.map((slide, index) => (
-          <SwiperSlide key={slide.sm || index} className="w-full relative">
-            
-            {/* Mobile Banner Render (1920x1080 - 16:9 Aspect Ratio) */}
+          <SwiperSlide key={slide.id ?? index} className="w-full">
+            {/* Mobile & Tablet (< 1024px) */}
             <div className="block lg:hidden w-full aspect-video relative">
-              <Image
-                src={slide.sm}
-                alt={`Slide Mobile ${index + 1}`}
-                fill
-                priority={index === 0}
-                placeholder="blur"
-                blurDataURL={blurPlaceholder}
-                className="object-cover w-full h-full"
-                sizes="100vw"
-              />
+              <SlideImage slide={slide} index={index} variant="mobile" />
             </div>
 
-            {/* Desktop Banner Render (1920x800 - 12:5 / 2.4:1 Aspect Ratio) */}
-            <div className="hidden lg:block w-full lg:aspect-[12/5] relative max-h-[85vh]">
-              <Image
-                src={slide.lg}
-                alt={`Slide Desktop ${index + 1}`}
-                fill
-                priority={index === 0}
-                placeholder="blur"
-                blurDataURL={blurPlaceholder}
-                className="object-cover w-full h-full"
-                sizes="100vw"
-              />
+            {/* Desktop (>= 1024px) */}
+            <div className="hidden lg:block w-full aspect-[12/5] max-h-[85vh] relative">
+              <SlideImage slide={slide} index={index} variant="desktop" />
             </div>
-
           </SwiperSlide>
         ))}
       </Swiper>
