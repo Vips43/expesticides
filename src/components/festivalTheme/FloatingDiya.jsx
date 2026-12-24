@@ -10,11 +10,17 @@ const THEMES = {
   diwali: {
     items: [lantern],
     stringColor: "bg-amber-400/50",
+    glowColor: "bg-amber-300/40",
+    sparkleColor: "bg-amber-200",
+    dropShadow: "drop-shadow-[0_0_10px_rgba(251,191,36,0.65)]",
     alt: "Diwali Lantern",
   },
   christmas: {
     items: [candy, bell, hat],
-    stringColor: "bg-red-400/50", // Or "bg-slate-300/60" for silver tinsel
+    stringColor: "bg-red-400/50",
+    glowColor: "bg-amber-200/35",
+    sparkleColor: "bg-yellow-100",
+    dropShadow: "drop-shadow-[0_0_10px_rgba(253,224,71,0.55)]",
     alt: "Christmas Ornament",
   },
 };
@@ -27,10 +33,11 @@ export default function FestiveHangingOrnaments({ theme = "christmas" }) {
   return (
     <div className="fixed inset-x-0 top-8 h-48 pointer-events-none overflow-hidden z-50 flex justify-around">
       {hangingCount.map((_, index) => {
-        const duration = 3 + (index % 3) * 1.5;
+        const swingDuration = 3 + (index % 3) * 1.5;
+        const twinkleDuration = 2.2 + (index % 4) * 0.6;
+        const twinkleDelay = (index * 0.45) % 2;
         const stringHeight = 40 + ((index * 15) % 40);
 
-        // Pick 1 ornament per string in rotation (candy -> bell -> hat -> candy...)
         const currentAsset =
           activeTheme.items[index % activeTheme.items.length];
         const imgSrc =
@@ -51,12 +58,46 @@ export default function FestiveHangingOrnaments({ theme = "christmas" }) {
                 rotate: [-8, 8, -8],
               }}
               transition={{
-                duration,
+                duration: swingDuration,
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
+              className="relative flex items-center justify-center"
             >
-              <div className="relative w-12 h-12 sm:w-14 sm:h-14 drop-shadow-md">
+              {/* Soft pulsing aura behind the ornament */}
+              <motion.div
+                animate={{
+                  opacity: [0.25, 0.75, 0.25],
+                  scale: [0.85, 1.15, 0.85],
+                }}
+                transition={{
+                  duration: twinkleDuration,
+                  delay: twinkleDelay,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className={`absolute inset-0 rounded-full blur-md ${activeTheme.glowColor}`}
+              />
+
+              {/* Tiny twinkling star/sparkle accent */}
+              <motion.span
+                animate={{
+                  opacity: [0, 1, 0],
+                  scale: [0.4, 1.2, 0.4],
+                }}
+                transition={{
+                  duration: twinkleDuration * 0.8,
+                  delay: twinkleDelay + 0.3,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className={`absolute -top-1 -right-1 w-1.5 h-1.5 rounded-full shadow-[0_0_6px_#fff] ${activeTheme.sparkleColor}`}
+              />
+
+              {/* Ornament image with subtle warm glow */}
+              <div
+                className={`relative w-12 h-12 sm:w-14 sm:h-14 ${activeTheme.dropShadow}`}
+              >
                 <img
                   src={imgSrc}
                   alt={activeTheme.alt}

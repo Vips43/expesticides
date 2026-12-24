@@ -2,270 +2,290 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Menu, X, ChevronDown, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { Menu, X, ChevronDown, ChevronRight, Download } from "lucide-react";
+
+const LINKS = [
+  ["HOME", "/"],
+  ["SERVICES", "/services"],
+  ["PRODUCTS", "/products"],
+  ["BLOGS", "/blogs"],
+  ["PEST LIBRARY", "/pestlibrary"],
+  ["ABOUT US", "/aboutus"],
+  ["CONTACT US", "/contactus"],
+  ["Join Us", "/joinus"],
+];
+
+const DOWNLOAD_GROUPS = [
+  {
+    name: "Services",
+    desc: "Brochures & SOPs",
+    links: [
+      ["BirdRid Service Brochure", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826441/express_pesticides/services/BirdRid_Service_Brochure_lmbydd.pdf"],
+      ["Garbage Landfill Brochure", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826439/express_pesticides/services/Garbage_Landfill_Brochure_dluavp.pdf"],
+      ["Pre-construction brochure", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826442/express_pesticides/services/Pre-construction_brochure_e1vmpk.pdf"],
+      ["Reticulation System Brochure", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826438/express_pesticides/services/Reticulation_System_Brochure_xjyjkh.pdf"],
+    ],
+  },
+  {
+    name: "Products",
+    desc: "Datasheets",
+    links: [
+      ["Birdrid brochure", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826174/express_pesticides/products_pdf/Birdrid_brochure_xexd0f.pdf"],
+      ["Crack Selling brochure", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785827158/express_pesticides/products_pdf/Crack_Selling_brochure_compressed_cevh4w.pdf"],
+      ["Reptout Repellent brochure", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826173/express_pesticides/products_pdf/Reptout_Repellent_brochure_pw8lfk.pdf"],
+      ["Rodein Bait station brochure", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826172/express_pesticides/products_pdf/Rodein_Bait_station_brochure_hbbyaa.pdf"],
+      ["Rodent Repellent brochure", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785827160/express_pesticides/products_pdf/Rodent_Repellent_brochure_compressed_ismunb.pdf"],
+      ["SNAPPER Electric Catcher brochure", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826168/express_pesticides/products_pdf/SNAPPER_Electric_Catcher_brochure_uchipx.pdf"],
+    ],
+  },
+  {
+    name: "Company Data",
+    desc: "Certificates",
+    links: [
+      ["GST Certificate", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825952/express_pesticides/GST_Certificate_qfv6pc.pdf"],
+      ["IGBC Certificate 2026", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825960/express_pesticides/IGBC_Certificate_2026_qleut7.pdf"],
+      ["ISO 14001 2015 Certificate", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825960/express_pesticides/ISO_14001_2015_Certificate_rqprva.pdf"],
+      ["ISO 45001 2018 Certificate", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825961/express_pesticides/ISO_45001_2018_Certificate_fpoeaf.pdf"],
+      ["ISO 9001 2015 Certificate", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825961/express_pesticides/ISO_9001_2015_Certificate_ji0p92.pdf"],
+      ["MSME Certificate", "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825958/express_pesticides/MSME_Certificate_j5lmcb.pdf"],
+    ],
+  },
+];
 
 export default function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState(null);
-
-  const [desktopDownloadOpen, setDesktopDownloadOpen] = useState(false);
-  const [desktopActiveCategory, setDesktopActiveCategory] = useState(null);
-
   const path = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileDownloadOpen, setMobileDownloadOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [activeCat, setActiveCat] = useState(DOWNLOAD_GROUPS[0].name);
+  const leaveTimer = useRef(null);
+  const navRef = useRef(null);
 
-  const toggleTab = (tabName) => {
-    setActiveTab(activeTab === tabName ? null : tabName);
+  const showMenu = () => {
+    clearTimeout(leaveTimer.current);
+    setOpen(true);
+  };
+  const hideMenu = () => {
+    leaveTimer.current = setTimeout(() => setOpen(false), 140);
   };
 
-  const desktopDropdownRef = useRef(null);
-
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        desktopDropdownRef.current &&
-        !desktopDropdownRef.current.contains(event.target)
-      ) {
-        setDesktopDownloadOpen(false);
-        setDesktopActiveCategory(null);
-      }
+    const onDown = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) setOpen(false);
     };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("touchstart", handleClickOutside);
-
+    document.addEventListener("mousedown", onDown);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("touchstart", handleClickOutside);
+      clearTimeout(leaveTimer.current);
+      document.removeEventListener("mousedown", onDown);
     };
   }, []);
 
-  const links = [
-    "HOME",
-    "SERVICES",
-    "PRODUCTS",
-    "BLOGS",
-    "PEST LIBRARY",
-    "ABOUT US",
-    "CONTACT US",
-    "Download",
-    "Join Us"
-  ];
-
-  const subLinks = [
-    {
-      name: "Services",
-      links: [
-        { name: 'BirdRid Service Brochure', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826441/express_pesticides/services/BirdRid_Service_Brochure_lmbydd.pdf" },
-        { name: 'Garbage Landfill Brochure', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826439/express_pesticides/services/Garbage_Landfill_Brochure_dluavp.pdf" },
-        { name: 'Pre-construction brochure', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826442/express_pesticides/services/Pre-construction_brochure_e1vmpk.pdf" },
-        { name: 'Reticulation System Brochure', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826438/express_pesticides/services/Reticulation_System_Brochure_xjyjkh.pdf" },
-      ],
-    },
-    {
-      name: "Products",
-      links: [
-        { name: 'Birdrid brochure', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826174/express_pesticides/products_pdf/Birdrid_brochure_xexd0f.pdf" },
-        { name: 'Crack Selling brochure', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785827158/express_pesticides/products_pdf/Crack_Selling_brochure_compressed_cevh4w.pdf" },
-        { name: 'Reptout Repellent brochure', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826173/express_pesticides/products_pdf/Reptout_Repellent_brochure_pw8lfk.pdf" },
-        { name: 'Rodein Bait station brochure', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826172/express_pesticides/products_pdf/Rodein_Bait_station_brochure_hbbyaa.pdf" },
-        { name: 'Rodent Repellent  brochure', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785827160/express_pesticides/products_pdf/Rodent_Repellent_brochure_compressed_ismunb.pdf" },
-        { name: 'SNAPPER Electric Catcher brochure', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785826168/express_pesticides/products_pdf/SNAPPER_Electric_Catcher_brochure_uchipx.pdf" },
-      ]
-    },
-    {
-      name: "Company Data",
-      links: [
-        { name: 'GST Certificate', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825952/express_pesticides/GST_Certificate_qfv6pc.pdf" },
-        { name: 'IGBC Certificate 2026', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825960/express_pesticides/IGBC_Certificate_2026_qleut7.pdf" },
-        { name: 'ISO 14001 2015 Certificate', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825960/express_pesticides/ISO_14001_2015_Certificate_rqprva.pdf" },
-        { name: 'ISO 45001 2018 Certificate', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825961/express_pesticides/ISO_45001_2018_Certificate_fpoeaf.pdf" },
-        { name: 'ISO 9001 2015 Certificate', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825961/express_pesticides/ISO_9001_2015_Certificate_ji0p92.pdf" },
-        { name: 'MSME Certificate', link: "https://res.cloudinary.com/djc8opvcg/image/upload/v1785825958/express_pesticides/MSME_Certificate_j5lmcb.pdf" },
-      ]
-    }
-  ];
-
-  const getLinkPath = (item) => {
-    const path = item.toLowerCase().replace(/\s/g, "");
-    return path === "home" ? "/" : `/${path}`;
-  };
+  const currentGroup =
+    DOWNLOAD_GROUPS.find((g) => g.name === activeCat) || DOWNLOAD_GROUPS[0];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 h-16 backdrop-blur-lg bg-gray-50/90 shadow-lg">
-      <div className="mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-4">
-
-        {/* --- Left Side: Mobile Toggle & Desktop Links --- */}
-        <div className="flex items-center flex-1">
+    <nav
+      ref={navRef}
+      className="fixed inset-x-0 top-0 z-50 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200"
+    >
+      <div className="h-full max-w-[1440px] mx-auto pl-3 sm:pl-5 flex items-center justify-between gap-2">
+        {/* Left: Mobile button + Desktop links */}
+        <div className="flex items-center gap-2 min-w-0">
           <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="lg:hidden p-2 text-black focus:outline-none border rounded-lg border-gray-400"
-            aria-label={isOpen ? "Close menu" : "Open menu"}
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            className="lg:hidden p-2 rounded-lg border border-slate-300 text-slate-900"
+            aria-label="Toggle menu"
           >
-            {isOpen ? <X size={26} /> : <Menu size={26} />}
+            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
 
-          {/* Desktop Links */}
-          <div className="hidden lg:flex items-center justify-start gap-6 xl:gap-8 whitespace-nowrap">
-            {links.map((item) => (
-              <div key={item} className="uppercase">
-                {item === "Download" ? (
-                  <div className="relative" ref={desktopDropdownRef}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDesktopDownloadOpen((prev) => !prev);
-                        setDesktopActiveCategory(null);
-                      }}
-                      className="flex items-center gap-1 font-medium text-black text-sm xl:text-base py-2"
-                    >
-                      Download
-                      <ChevronDown
-                        className={`w-4 h-4 text-gray-500 transition-transform ${desktopDownloadOpen ? "rotate-180" : ""
-                          }`}
-                      />
-                    </button>
-
-                    {desktopDownloadOpen && (
-                      <ul className="absolute top-full left-0 z-50 min-w-64 bg-white border border-gray-100 shadow-lg rounded-md py-1">
-                        {subLinks.map((s, i) => (
-                          <li key={i} className="relative">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDesktopActiveCategory((prev) =>
-                                  prev === s.name ? null : s.name
-                                )
-                              }
-                              className="w-full px-4 py-3 flex items-center justify-between text-sm text-gray-700 hover:bg-blue-50 hover:text-blue-600"
-                            >
-                              {s.name}
-                              <ChevronRight className="w-4 h-4" />
-                            </button>
-
-                            {desktopActiveCategory === s.name && (
-                              <ul className="bg-gray-50 border-t border-gray-100 py-1">
-                                {s.links.map((subLink, subIdx) => (
-                                  <li key={subIdx}>
-                                    <a
-                                      href={subLink.link}
-                                      download={`${subLink.name}.pdf`}
-                                      className="block px-5 py-3 text-sm text-gray-600 hover:bg-blue-50 hover:text-blue-600 normal-case whitespace-normal"
-                                    >
-                                      {subLink.name}
-                                    </a>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                ) : (
-                  <Link
-                    href={getLinkPath(item)}
-                    className="relative font-medium text-black group transition-colors duration-300 text-sm xl:text-base block py-2"
-                  >
-                    {item}
-                    <span className={`absolute left-1/2 -translate-x-1/2 bottom-0 w-0 h-0.5 bg-blue-600 transition-all duration-300 group-hover:w-full ${item.replace(" ", "") === path.replace("/", "").toUpperCase() ? "w-full" : ""}`}></span>
-                  </Link>
-                )}
-              </div>
+          <div className="hidden lg:flex items-center gap-3 xl:gap-5 text-xs xl:text-sm font-semibold uppercase whitespace-nowrap">
+            {LINKS.slice(0, 7).map(([label, href]) => (
+              <Link
+                key={href}
+                href={href}
+                className={`py-1.5 border-b-2 transition-colors ${path === href
+                  ? "border-blue-600 text-blue-700"
+                  : "border-transparent text-slate-800 hover:text-blue-700"
+                  }`}
+              >
+                {label}
+              </Link>
             ))}
-          </div>
-        </div>
 
-        {/* --- Right Side: Branding --- */}
-        <div className="flex py-1 items-center h-full">
-          <div className="relative h-44 w-40 md:w-62 z-30">
-            <Image
-              src="https://res.cloudinary.com/epcorn/image/upload/v1762003511/Express_Pesticides_Website/HOMEPAGE_IMAGES/Be_sure_we_are_there_background_removed_qce4xf.png"
-              alt="Be Sure Tagline"
-              fill
-              priority
-              className="object-contain"
-            />
-          </div>
+            {/* Hover Download Flyout */}
+            <div
+              className="relative"
+              onMouseEnter={showMenu}
+              onMouseLeave={hideMenu}
+            >
+              <button
+                type="button"
+                onClick={() => setOpen((v) => !v)}
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg uppercase transition ${open ? "bg-blue-50 text-blue-700" : "text-slate-800 hover:bg-slate-100"
+                  }`}
+              >
+                Download
+                <ChevronDown className={`w-4 h-4 transition ${open ? "rotate-180" : ""}`} />
+              </button>
 
-          <Link href="/" className="relative h-14 w-32 sm:w-40 md:w-48">
-            <Image
-              src="https://res.cloudinary.com/epcorn/image/upload/v1762003702/Express_Pesticides_Website/HOMEPAGE_IMAGES/Express_pestcide_logo_transparent_ra6ld9.png"
-              alt="Express Pesticides Logo"
-              fill
-              priority
-              className="object-contain"
-            />
-          </Link>
-        </div>
-      </div>
+              <div
+                className={`absolute left-0 top-[calc(100%+8px)] w-[min(92vw,520px)] rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden transition duration-150 origin-top-left ${open
+                  ? "opacity-100 translate-y-0 pointer-events-auto"
+                  : "opacity-0 -translate-y-1.5 pointer-events-none"
+                  }`}
+              >
+                <div className="h-1 bg-gradient-to-r from-blue-600 to-sky-500" />
+                <div className="grid grid-cols-12">
+                  <div className="col-span-5 bg-slate-50 border-r border-slate-200 p-2 space-y-1">
+                    {DOWNLOAD_GROUPS.map((g) => (
+                      <button
+                        key={g.name}
+                        type="button"
+                        onMouseEnter={() => setActiveCat(g.name)}
+                        onClick={() => setActiveCat(g.name)}
+                        className={`w-full px-3 py-2.5 rounded-xl text-left flex items-center justify-between transition ${currentGroup.name === g.name
+                          ? "bg-white text-blue-700 shadow-sm ring-1 ring-blue-200"
+                          : "text-slate-700 hover:bg-white/70"
+                          }`}
+                      >
+                        <div>
+                          <div className="text-xs font-bold">{g.name}</div>
+                          <div className="text-[11px] text-slate-500 normal-case">
+                            {g.desc}
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
 
-      {/* --- Mobile Dropdown Menu --- */}
-      <div
-        className={`lg:hidden fixed top-16 left-0 right-0 bg-white border-t border-gray-200 shadow-xl transition-all duration-300 uppercase overflow-y-auto ${isOpen ? "max-h-[calc(100vh-4rem)] opacity-100" : "max-h-0 opacity-0 pointer-events-none"
-          }`}
-      >
-        {links.map((item) => (
-          <div key={item} className="border-b border-gray-100 last:border-none">
-            {item === "Download" ? (
-              <div>
-                <button
-                  onClick={() => toggleTab(item)}
-                  className="w-full flex items-center justify-between px-6 py-4 text-black font-semibold text-left uppercase"
-                >
-                  <span>{item}</span>
-                  <ChevronDown
-                    className={`w-5 h-5 text-gray-500 transition-transform duration-200 ${activeTab === item ? "rotate-180" : ""
-                      }`}
-                  />
-                </button>
-
-                <div
-                  className={`grid transition-all duration-200 ease-in-out ${activeTab === item ? "grid-rows-[1fr] pb-2" : "grid-rows-[0fr]"}`}
-                >
-                  <div className="overflow-hidden">
-
-                    <ul className="list-none m-0 p-0 pl-4 bg-gray-50/50 max-h-88 overflow-y-auto shadow-inner border-y border-gray-100">
-                      {subLinks.map((s, i) => (
-                        <li key={i} className="border-b border-gray-100/50 last:border-none">
-                          <span className="block px-6 py-2 text-xs font-bold text-gray-400 tracking-wider">
-                            {s.name}
-                          </span>
-
-                          <ul className="list-none pl-2 pb-2">
-                            {s.links.map((subLink, subIdx) => (
-                              <li key={subIdx}>
-                                <a
-                                  href={subLink.link}
-                                  download={`${subLink.name}.pdf`}
-                                  className="block px-6 py-2 text-sm text-gray-700 font-medium hover:text-blue-600 normal-case transition-colors whitespace-normal"
-                                  onClick={() => setIsOpen(false)}
-                                >
-                                  {subLink.name}
-                                </a>
-                              </li>
-                            ))}
-                          </ul>
+                  <div className="col-span-7 p-3">
+                    <div className="flex items-center justify-between pb-2 mb-1.5 border-b border-slate-100">
+                      <span className="text-xs font-bold text-slate-900">
+                        {currentGroup.name}
+                      </span>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold normal-case">
+                        {currentGroup.links.length} PDFs
+                      </span>
+                    </div>
+                    <ul className="space-y-0.5 max-h-60 overflow-y-auto">
+                      {currentGroup.links.map(([name, url]) => (
+                        <li key={name}>
+                          <a
+                            href={url}
+                            download={`${name}.pdf`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-700 normal-case"
+                          >
+                            <span className="truncate">{name}</span>
+                            <Download className="w-4 h-4 shrink-0 text-slate-400" />
+                          </a>
                         </li>
                       ))}
                     </ul>
                   </div>
                 </div>
               </div>
-            ) : (
-              <Link
-                href={getLinkPath(item)}
-                className="block px-6 py-4 text-black font-semibold hover:text-blue-600 transition-colors"
-                onClick={() => setIsOpen(false)}
-              >
-                {item}
-              </Link>
+            </div>
+
+            <Link
+              href="/joinus"
+              className={`py-1.5 border-b-2 transition-colors ${path === "/joinus"
+                ? "border-blue-600 text-blue-700"
+                : "border-transparent text-slate-800 hover:text-blue-700"
+                }`}
+            >
+              Join Us
+            </Link>
+          </div>
+        </div>
+
+        {/* Right: Tagline (xl+ only so it never crowds) + Logo */}
+        <div className="flex items-center shrink-0 h-full relative z-30">
+          <div className="relative h-24 w-36 sm:h-28 sm:w-40 md:h-30 md:w-50 -mb-5 sm:-mb-7 pointer-events-none select-none">
+            <Image
+              src="https://res.cloudinary.com/epcorn/image/upload/v1762003511/Express_Pesticides_Website/HOMEPAGE_IMAGES/Be_sure_we_are_there_background_removed_qce4xf.png"
+              alt="Be Sure Tagline"
+              fill
+              priority
+              className="object-contain object-right"
+            />
+          </div>
+
+          <Link href="/" className="relative h-12 w-28 sm:w-40 md:w-44 shrink-0">
+            <Image
+              src="https://res.cloudinary.com/epcorn/image/upload/v1762003702/Express_Pesticides_Website/HOMEPAGE_IMAGES/Express_pestcide_logo_transparent_ra6ld9.png"
+              alt="Express Pesticides Logo"
+              fill
+              priority
+              className="object-contain object-right"
+            />
+          </Link>
+        </div>
+
+
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="lg:hidden bg-white border-b border-slate-200 shadow-xl max-h-[calc(100vh-4rem)] overflow-y-auto">
+          {LINKS.map(([label, href]) => (
+            <Link
+              key={href}
+              href={href}
+              onClick={() => setMobileOpen(false)}
+              className="block px-5 py-3.5 text-sm font-semibold uppercase text-slate-900 border-b border-slate-100"
+            >
+              {label}
+            </Link>
+          ))}
+
+          <div className="px-5 py-3.5">
+            <button
+              type="button"
+              onClick={() => setMobileDownloadOpen((v) => !v)}
+              className="w-full flex items-center justify-between text-sm font-semibold uppercase text-slate-900"
+            >
+              <span className="flex items-center gap-2">
+                <Download className="w-4 h-4 text-blue-600" />
+                Download
+              </span>
+              <ChevronDown className={`w-4 h-4 transition ${mobileDownloadOpen ? "rotate-180" : ""}`} />
+            </button>
+
+            {mobileDownloadOpen && (
+              <div className="mt-3 space-y-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                {DOWNLOAD_GROUPS.map((g) => (
+                  <div key={g.name}>
+                    <div className="text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      {g.name}
+                    </div>
+                    {g.links.map(([name, url]) => (
+                      <a
+                        key={name}
+                        href={url}
+                        download={`${name}.pdf`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center justify-between py-1.5 text-sm text-slate-700 hover:text-blue-700"
+                      >
+                        <span>{name}</span>
+                        <Download className="w-3.5 h-3.5 text-slate-400" />
+                      </a>
+                    ))}
+                  </div>
+                ))}
+              </div>
             )}
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </nav>
   );
 }

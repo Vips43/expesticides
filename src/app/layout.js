@@ -1,8 +1,7 @@
-// app/layout.jsx
 
 import "./globals.css";
 import Navbar from "../components/Navbar";
-import BookServiceModal from "../components/BookServiceModal";
+import LazyBookServiceModal from "../components/LazyBookServiceModal";
 import Chatbot from "../components/Chatbot"; // was giving error
 import Script from "next/script";
 import ErrorLogger from "@/components/ErrorLogger";
@@ -28,7 +27,7 @@ export default function RootLayout({ children }) {
         <FloatingDiyas />
         <ChristmasSnow />
         <Navbar />
-        <BookServiceModal />
+        <LazyBookServiceModal />
         <Chatbot />
         <ErrorLogger />
 

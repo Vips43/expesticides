@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ReceiptIndianRupee, X } from "lucide-react";
-import { servicesData } from "../app/services/lib/ServiceData.js";
-import { holidays, mockPincodes } from "@/data/bookservicemodelData.js";
-import { toast } from "@/lib/toast.js";
-import { getCoupons } from "@/app/actions/coupon.js";
-import useCouponStore from "@/store/couponStore.js";
-import pincodeData from '@/data/pincodes.json';
-import Link from "next/link.js";
+import Link from "next/link";
+import { servicesData } from "../app/services/lib/ServiceData";
+import { holidays, mockPincodes } from "@/data/bookservicemodelData";
+import { toast } from "@/lib/toast";
+import { getCoupons } from "@/app/actions/coupon";
+import useCouponStore from "@/store/couponStore";
+import { Input, Select } from "@/components/booking/FormField";
 
-const PREFERRED_TIME_SLOTS = [
+const TIME_SLOTS = [
   "9–11 AM",
   "11–12 AM",
   "12–1 PM",
@@ -18,9 +18,56 @@ const PREFERRED_TIME_SLOTS = [
   "3–5 PM",
   "5–7 PM",
 ];
+const DAYS = [
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
 
-export default function BookServiceModal() {
-  const [isOpen, setIsOpen] = useState(false);
+const INITIAL_FORM = {
+  category: "",
+  subcategory: "",
+  bhkType: "",
+  serviceType: "single",
+  name: "",
+  email: "",
+  phone: "",
+  dateOfService: "",
+  firstServiceDate: "",
+  preferredTime: "",
+  preferredDay: "",
+  area: "",
+  serviceAddress1: "",
+  serviceAddress2: "",
+  serviceAddress3: "",
+  serviceLocation: "",
+  servicePincode: "",
+  serviceCity: "",
+  billName: "",
+  billPhone: "",
+  billEmail: "",
+  billingAddress1: "",
+  billingAddress2: "",
+  billingAddress3: "",
+  billingLocation: "",
+  billingPincode: "",
+  billingCity: "",
+  selectedCoupon: "",
+};
+
+let pincodeDataPromise;
+const loadPincodeData = () => {
+  pincodeDataPromise ||= import("@/data/pincodes.json").then(
+    ({ default: data }) => data,
+  );
+  return pincodeDataPromise;
+};
+
+export default function BookServiceModal({ isOpen, onClose }) {
+  const [formData, setFormData] = useState(INITIAL_FORM);
   const [acceptCondition, setAcceptCondition] = useState(false);
   const [pincode, setPincode] = useState("");
   const [isPincodeValid, setIsPincodeValid] = useState(false);
@@ -29,205 +76,151 @@ export default function BookServiceModal() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState("");
   const [sameAsShipping, setSameAsShipping] = useState(true);
-  const [coupons, setCoupons] = useState([])
+  const [coupons, setCoupons] = useState([]);
   const [selectedCoupon, setSelectedCoupon] = useState(null);
-
-  const initialFormState = {
-    category: "",
-    subcategory: "",
-    bhkType: "",
-    serviceType: "single",
-    name: "",
-    email: "",
-    phone: "",
-    dateOfService: "",
-    firstServiceDate: "",
-    preferredTime: "",
-    preferredDay: "",
-    area: "",
-    serviceAddress1: "",
-    serviceAddress2: "",
-    serviceAddress3: "",
-    serviceLocation: "",
-    servicePincode: "",
-    serviceCity: "",
-    billName: "",
-    billPhone: "",
-    billEmail: "",
-    billingAddress1: "",
-    billingAddress2: "",
-    billingAddress3: "",
-    billingLocation: "",
-    billingPincode: "",
-    billingCity: "",
-    selectedCoupon: '',
-  };
-
-  const [formData, setFormData] = useState(initialFormState);
-
-  // Toggle body scroll
-  useEffect(() => {
-    document.body.style.overflow = isOpen ? "hidden" : "auto";
-  }, [isOpen]);
-
-  // 1. Get coupon validation helper from Zustand store
   const { isCouponForUser } = useCouponStore();
 
-  // 2. Compute discount and final total dynamically
-  const activeCoupon = coupons?.find((f) => f._id === selectedCoupon);
+  const activeCoupon = coupons.find((coupon) => coupon._id === selectedCoupon);
+  const discountAmount = activeCoupon
+    ? activeCoupon.discountType === "percentage"
+      ? (calculatedCost * activeCoupon.discountValue) / 100
+      : Math.min(activeCoupon.discountValue, calculatedCost)
+    : 0;
+  const discountedCost = Math.max(0, calculatedCost - discountAmount);
+  const gstAmount = discountedCost * 0.18;
+  const finalTotalCost = discountedCost + gstAmount;
 
-  const discountAmount = (() => {
-    if (!activeCoupon) return 0;
-    if (activeCoupon.discountType === "percentage") {
-      return (calculatedCost * activeCoupon.discountValue) / 100;
-    } else {
-      return Math.min(activeCoupon.discountValue, calculatedCost);
-    }
-  })();
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((previous) => ({ ...previous, [name]: value }));
 
-  const discountedServiceCost = Math.max(0, calculatedCost - discountAmount);
-  const gstAmount = discountedServiceCost * 0.18;
-  const finalTotalCost = discountedServiceCost + gstAmount;
-
-  // 3. Handle coupon change with user assignment security check
-  const handleCouponChange = (e) => {
-    const couponId = e.target.value;
-    if (!couponId) {
-      setSelectedCoupon(null);
-      return;
+    if (name === "servicePincode" && value.length === 6 && value !== pincode) {
+      alert(
+        `You enquired for ${pincode} and your service pincode is ${value}; are you sure you want to continue with ${value}?`,
+      );
     }
 
-    const foundCoupon = coupons.find((c) => c._id === couponId);
-    if (!foundCoupon) return;
+    if (name !== "dateOfService" && name !== "firstServiceDate") return;
+    const now = new Date();
+    const tomorrow = new Date(now);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowText = tomorrow.toISOString().split("T")[0];
 
-    if (calculatedCost < (foundCoupon.minPurchaseAmount || 0)) {
-      toast.warning(`Minimum purchase of ₹${foundCoupon.minPurchaseAmount} required for this coupon.`);
-      setSelectedCoupon(null);
-      return;
+    if (holidays.includes(value.slice(5))) {
+      toast.warning("Oops! It's a holiday. Choose another date.");
+      setFormData((previous) => ({ ...previous, [name]: "" }));
+    } else if (value === tomorrowText && now.getHours() >= 14) {
+      toast.warning("After 2 PM, next day appointments are unavailable.");
+      setFormData((previous) => ({ ...previous, [name]: "" }));
+    } else if (value && new Date(`${value}T00:00:00`).getDay() === 1) {
+      toast.warning("Monday is off. Please select another day.");
+      setFormData((previous) => ({ ...previous, [name]: "" }));
     }
+  };
 
-    // Check if user email or phone is required & valid for this coupon
-    const userIdentifier = formData.email || formData.phone;
-    const check = isCouponForUser(foundCoupon, userIdentifier);
-
+  const handleCouponChange = (event) => {
+    const couponId = event.target.value;
+    if (!couponId) return setSelectedCoupon(null);
+    const coupon = coupons.find((item) => item._id === couponId);
+    if (!coupon) return;
+    if (calculatedCost < (coupon.minPurchaseAmount || 0)) {
+      toast.warning(
+        `Minimum purchase of ₹${coupon.minPurchaseAmount} required for this coupon.`,
+      );
+      return setSelectedCoupon(null);
+    }
+    const check = isCouponForUser(coupon, formData.email || formData.phone);
     if (!check.allowed) {
       toast.warning(check.message);
-      setSelectedCoupon(null);
-      return;
+      return setSelectedCoupon(null);
     }
-
     setSelectedCoupon(couponId);
   };
 
-  // Handle Input Changes & Validations
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
 
-    if (name === "servicePincode" && value.length === 6 && value !== pincode) {
-      alert(`You enquired for ${pincode} and your service pincode is ${value}, are you sure want to continue with ${value}`)
-    }
-    if (name === "dateOfService" || name === "firstServiceDate") {
-      const now = new Date();
-      const tomorrow = new Date(now.setDate(now.getDate() + 1))
-        .toISOString()
-        .split("T")[0];
-      const checkDate = new Date(value);
+  useEffect(() => {
+    getCoupons()
+      .then((response) =>
+        setCoupons(
+          response?.success
+            ? response.coupons.filter((coupon) => coupon.isActive)
+            : [],
+        ),
+      )
+      .catch((error) => {
+        console.error("Failed to fetch coupons:", error);
+        setCoupons([]);
+      });
+  }, []);
 
-      if (holidays.includes(value.slice(5))) {
-        toast.warning("Oops! It's a holiday. Choose another date.");
-        setFormData((prev) => ({ ...prev, [name]: "" }));
-        return;
-      }
-      if (value === tomorrow && now.getHours() >= 14) {
-        toast.warning("After 2 PM, next day appointments are unavailable.");
-        setFormData((prev) => ({ ...prev, [name]: "" }));
-        return;
-      }
-      if (checkDate.getDay() === 1) {
-        toast.warning("Monday is off. Please select another day.");
-        setFormData((prev) => ({ ...prev, [name]: "" }));
-        return;
-      }
-    }
-  };
-
-  // Pincode Lookup API
   useEffect(() => {
     const code = formData.servicePincode;
-
     if (code.length !== 6) return;
-
-    const matches = pincodeData.filter(
-      (item) => item.pincode === code
-    );
-
-    // Check if at least one delivery office exists
-    const info = matches.find(
-      (item) => item.delivery_status === "Delivery"
-    );
-
-    if (!info) {
-      alert("Area is not serviceable");
-
-      setFormData((prev) => ({
-        ...prev,
-        servicePincode: "",
-        serviceLocation: "",
-        serviceCity: "",
-      }));
-
-      return;
-    }
-
-    setFormData((prev) => ({
-      ...prev,
-      serviceLocation: info.office_name.replace(/\s+(S\.O|B\.O|H\.O)$/i, ""),
-      serviceCity: info.circle,
-    }));
-
+    let cancelled = false;
+    loadPincodeData()
+      .then((pincodeData) => {
+        if (cancelled) return;
+        const matches = pincodeData.filter((item) => item.pincode === code);
+        const info = matches.find(
+          (item) => item.delivery_status === "Delivery",
+        );
+        if (!info) {
+          alert("Area is not serviceable");
+          setFormData((previous) => ({
+            ...previous,
+            servicePincode: "",
+            serviceLocation: "",
+            serviceCity: "",
+          }));
+          return;
+        }
+        setFormData((previous) => ({
+          ...previous,
+          serviceLocation: info.office_name.replace(
+            /\s+(S\.O|B\.O|H\.O)$/i,
+            "",
+          ),
+          serviceCity: info.circle,
+        }));
+      })
+      .catch((error) => console.error("Failed to load pincode data:", error));
+    return () => {
+      cancelled = true;
+    };
   }, [formData.servicePincode]);
 
   useEffect(() => {
-    if (activeCoupon && calculatedCost < (activeCoupon.minPurchaseAmount || 0)) {
-      setSelectedCoupon(null);
-      toast.warning("Coupon removed: order no longer meets the minimum amount.");
-    }
-  }, [calculatedCost]);
-
-  // Dynamic Cost Calculation
-  useEffect(() => {
     const { category, subcategory, bhkType, serviceType, area } = formData;
     if (!category || !serviceType) return setCalculatedCost(0);
-
-    const catData = servicesData[category];
-    if (!catData) return setCalculatedCost(0);
-
-    if (catData.perSqFt) {
-      setCalculatedCost((parseFloat(area) || 0) * catData.rate);
-      return;
-    }
-
+    const categoryData = servicesData[category];
+    if (!categoryData) return setCalculatedCost(0);
+    if (categoryData.perSqFt)
+      return setCalculatedCost((parseFloat(area) || 0) * categoryData.rate);
     const pricing = subcategory
-      ? catData[subcategory]?.[bhkType]
-      : catData[bhkType];
+      ? categoryData[subcategory]?.[bhkType]
+      : categoryData[bhkType];
     setCalculatedCost(pricing?.[serviceType] || 0);
   }, [formData]);
 
-  // Sync Billing Address
   useEffect(() => {
     if (!sameAsShipping) return;
-    setFormData((prev) => ({
-      ...prev,
-      billName: prev.name,
-      billPhone: prev.phone,
-      billEmail: prev.email,
-      billingAddress1: prev.serviceAddress1,
-      billingAddress2: prev.serviceAddress2,
-      billingAddress3: prev.serviceAddress3,
-      billingLocation: prev.serviceLocation,
-      billingPincode: prev.servicePincode,
-      billingCity: prev.serviceCity,
+    setFormData((previous) => ({
+      ...previous,
+      billName: previous.name,
+      billPhone: previous.phone,
+      billEmail: previous.email,
+      billingAddress1: previous.serviceAddress1,
+      billingAddress2: previous.serviceAddress2,
+      billingAddress3: previous.serviceAddress3,
+      billingLocation: previous.serviceLocation,
+      billingPincode: previous.servicePincode,
+      billingCity: previous.serviceCity,
     }));
   }, [
     sameAsShipping,
@@ -242,7 +235,18 @@ export default function BookServiceModal() {
     formData.serviceCity,
   ]);
 
-  // Manual Pincode Verification Step
+  useEffect(() => {
+    if (
+      activeCoupon &&
+      calculatedCost < (activeCoupon.minPurchaseAmount || 0)
+    ) {
+      setSelectedCoupon(null);
+      toast.warning(
+        "Coupon removed: order no longer meets the minimum amount.",
+      );
+    }
+  }, [calculatedCost, activeCoupon]);
+
   const handlePincodeCheck = () => {
     setPincodeStatus("loading");
     setTimeout(() => {
@@ -256,31 +260,27 @@ export default function BookServiceModal() {
     }, 800);
   };
 
-  // Payment Execution Handler
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!(calculatedCost > 0)) {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!(calculatedCost > 0))
       return setSubmitMessage("Please select valid service options.");
-    }
-
     setIsSubmitting(true);
     setSubmitMessage("");
-
     try {
       const orderRes = await fetch("/api/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          formData,                                   // server computes the price
+          formData,
           couponCode: activeCoupon?.couponCode,
           userIdentifier: formData.email.trim().toLowerCase(),
         }),
       });
-
       const orderData = await orderRes.json();
-      if (!orderRes.ok) throw new Error(orderData.error || "Failed to create order");
+      if (!orderRes.ok)
+        throw new Error(orderData.error || "Failed to create order");
 
-      const options = {
+      const rzp = new window.Razorpay({
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID_TEST,
         amount: orderData.amount,
         currency: "INR",
@@ -289,9 +289,13 @@ export default function BookServiceModal() {
           "https://res.cloudinary.com/epcorn/image/upload/v1762003702/Express_Pesticides_Website/HOMEPAGE_IMAGES/Express_pestcide_logo_transparent_ra6ld9.png",
         description: `Payment for ${formData.category}`,
         order_id: orderData.id,
-        prefill: { name: formData.name, email: formData.email, contact: formData.phone },
+        prefill: {
+          name: formData.name,
+          email: formData.email,
+          contact: formData.phone,
+        },
         theme: { color: "#3B82F6" },
-        handler: async function (response) {
+        handler: async (response) => {
           setSubmitMessage("Verifying payment...");
           try {
             const verifyRes = await fetch("/api/verify-payment", {
@@ -300,19 +304,20 @@ export default function BookServiceModal() {
               body: JSON.stringify({ ...response, formData }),
             });
             const result = await verifyRes.json().catch(() => ({}));
-
             if (verifyRes.ok) {
               toast.success("Payment successful! Your service is booked.");
               setSubmitMessage("Success! Service booked.");
               setTimeout(() => {
-                setIsOpen(false);
+                onClose();
                 setSubmitMessage("");
               }, 2500);
             } else {
-              setSubmitMessage(`Payment validation failed: ${result.message || "Unknown error"}`);
+              setSubmitMessage(
+                `Payment validation failed: ${result.message || "Unknown error"}`,
+              );
             }
-          } catch (err) {
-            setSubmitMessage(`Payment validation failed: ${err.message}`);
+          } catch (error) {
+            setSubmitMessage(`Payment validation failed: ${error.message}`);
           } finally {
             setIsSubmitting(false);
           }
@@ -323,9 +328,7 @@ export default function BookServiceModal() {
             setIsSubmitting(false);
           },
         },
-      };
-
-      const rzp = new window.Razorpay(options);
+      });
       rzp.open();
     } catch (error) {
       setSubmitMessage(`Error: ${error.message}`);
@@ -334,518 +337,399 @@ export default function BookServiceModal() {
   };
 
   const categories = Object.keys(servicesData);
+  const categoryData = formData.category
+    ? servicesData[formData.category]
+    : null;
   const bhkOptions =
-    formData.category &&
-    (formData.subcategory
-      ? Object.keys(servicesData[formData.category][formData.subcategory] || {})
-      : Object.keys(servicesData[formData.category] || {}).filter(
-        (k) => k.includes("BHK") || k.includes("RK"),
-      ));
-  const minDate = new Date(new Date().setDate(new Date().getDate() + 1))
-    .toISOString()
-    .split("T")[0];
+    categoryData && !categoryData.perSqFt
+      ? Object.keys(
+          formData.subcategory
+            ? categoryData[formData.subcategory] || {}
+            : categoryData,
+        ).filter((key) => key.includes("BHK") || key.includes("RK"))
+      : [];
+  const minDate = new Date(Date.now() + 86400000).toISOString().split("T")[0];
 
-
-  useEffect(() => {
-    async function loadCoupons() {
-      try {
-        const res = await getCoupons();
-        if (res?.success) {
-          setCoupons(res.coupons.filter(c => c.isActive) || []);
-        } else {
-          setCoupons([]);
-        }
-      } catch (error) {
-        console.error("Failed to fetch coupons:", error);
-        setCoupons([]); // Safe fallback to array
-      }
-    }
-
-    loadCoupons();
-  }, []);
-
-  //load coupon from stor
+  if (!isOpen) return null;
 
   return (
-    <>
-      <button
-        onClick={() => setIsOpen(true)}
-        className="fixed top-1/2 -translate-y-1/2 right-0 z-40 bg-blue-600 text-white font-bold py-3 px-4 rounded-l-lg shadow-lg hover:bg-blue-700 transition-all cursor-pointer"
-        style={{ writingMode: "vertical-rl", textOrientation: "mixed" }}>
-        Book a Service
-      </button>
-
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            {/* Header */}
-            <div className="sticky top-0 bg-white flex justify-between items-center p-4 border-b z-10">
-              <h2 className="text-xl font-bold">Book Your Service</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-2xl">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white p-4">
+          <h2 className="text-xl font-bold">Book Your Service</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full border p-1 text-red-600 hover:bg-red-100">
+            <X size={22} />
+          </button>
+        </div>
+        <div className="p-6">
+          {!isPincodeValid ? (
+            <div className="space-y-3">
+              <Input
+                label="Enter Pincode"
+                type="number"
+                value={pincode}
+                onChange={(event) => setPincode(event.target.value)}
+                placeholder="Enter 6-digit pincode"
+              />
               <button
-                onClick={() => setIsOpen(false)}
-                className="border rounded-full p-1 text-red-600 hover:bg-red-100 transition-all">
-                <X size={22} />
+                type="button"
+                onClick={handlePincodeCheck}
+                disabled={pincodeStatus === "loading"}
+                className="w-full rounded bg-blue-600 py-2 font-medium text-white">
+                {pincodeStatus === "loading"
+                  ? "Checking..."
+                  : "Check Availability"}
               </button>
-            </div>
-
-            <div className="p-6">
-              {!isPincodeValid ? (
-                <div className="space-y-3">
-                  <label className="font-medium block">Enter Pincode:</label>
-                  <input
-                    type="number"
-                    value={pincode}
-                    onChange={(e) => setPincode(e.target.value)}
-                    className="w-full px-3 py-2 border rounded"
-                    placeholder="Enter 6-digit pincode"
-                  />
-                  <button
-                    onClick={handlePincodeCheck}
-                    disabled={pincodeStatus === "loading"}
-                    className="w-full bg-blue-600 text-white py-2 rounded font-medium">
-                    {pincodeStatus === "loading"
-                      ? "Checking..."
-                      : "Check Availability"}
-                  </button>
-                  {pincodeStatus === "invalid" && (
-                    <p className="text-red-600 text-sm text-center">
-                      Sorry, we do not service this pincode yet.
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-                  {/* Pincode Success Banner */}
-                  <div className="bg-green-50 border border-green-300 p-2.5 rounded flex justify-between items-center">
-                    <span>
-                      Pincode: <strong>{pincode}</strong> (Serviceable)
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setIsPincodeValid(false)}
-                      className="text-blue-600 underline text-xs">
-                      Change
-                    </button>
-                  </div>
-
-                  {/* Category Selection */}
-                  <div>
-                    <label className="block font-medium mb-1">
-                      Service Category
-                    </label>
-                    <select
-                      name="category"
-                      value={formData.category}
-                      onChange={handleChange}
-                      className="w-full p-2 border rounded"
-                      required>
-                      <option value="">-- Select Category --</option>
-                      {categories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Area or Property Type */}
-                  {formData.category === "Civil Work" ? (
-                    <div>
-                      <label className="block font-medium mb-1">
-                        Area (sq.ft)
-                      </label>
-                      <input
-                        type="number"
-                        name="area"
-                        value={formData.area}
-                        onChange={handleChange}
-                        placeholder="Enter total area"
-                        className="w-full p-2 border rounded"
-                        required
-                      />
-                    </div>
-                  ) : (
-                    bhkOptions?.length > 0 && (
-                      <div>
-                        <label className="block font-medium mb-1">
-                          Property Type
-                        </label>
-                        <select
-                          name="bhkType"
-                          value={formData.bhkType}
-                          onChange={handleChange}
-                          className="w-full p-2 border rounded"
-                          required>
-                          <option value="">-- Select --</option>
-                          {bhkOptions.map((bhk) => (
-                            <option key={bhk} value={bhk}>
-                              {bhk}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )
-                  )}
-
-                  {/* Service Type */}
-                  <div>
-                    <label className="block font-medium mb-1">
-                      Service Type
-                    </label>
-                    <select
-                      name="serviceType"
-                      value={formData.serviceType}
-                      onChange={handleChange}
-                      className="w-full p-2 border rounded">
-                      <option value="single">Single Contract Service</option>
-                      <option value="annual">
-                        Annual Contract Service (Includes 3 free visits)
-                      </option>
-                    </select>
-                  </div>
-
-                  {/* Dates & Times */}
-                  {formData.serviceType === "single" ? (
-                    <div>
-                      <label className="block font-medium mb-1">
-                        Date of Service
-                      </label>
-                      <input
-                        type="date"
-                        name="dateOfService"
-                        value={formData.dateOfService}
-                        min={minDate}
-                        onChange={handleChange}
-                        className="w-full p-2 border rounded"
-                        required
-                      />
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-medium mb-1">
-                          First Service Date
-                        </label>
-                        <input
-                          type="date"
-                          name="firstServiceDate"
-                          min={minDate}
-                          value={formData.firstServiceDate}
-                          onChange={handleChange}
-                          className="w-full p-2 border rounded"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="block font-medium mb-1">
-                          Preferred Day
-                        </label>
-                        <select
-                          name="preferredDay"
-                          value={formData.preferredDay}
-                          onChange={handleChange}
-                          className="w-full p-2 border rounded"
-                          required>
-                          <option value="">-- Select Day --</option>
-                          {[
-                            "Tuesday",
-                            "Wednesday",
-                            "Thursday",
-                            "Friday",
-                            "Saturday",
-                            "Sunday",
-                          ].map((d) => (
-                            <option key={d} value={d}>
-                              {d}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  )}
-
-                  <div>
-                    <label className="block font-medium mb-1">
-                      Preferred Time Slot
-                    </label>
-                    <select
-                      name="preferredTime"
-                      value={formData.preferredTime}
-                      onChange={handleChange}
-                      className="w-full p-2 border rounded"
-                      required>
-                      <option value="">-- Select Time Slot --</option>
-                      {PREFERRED_TIME_SLOTS.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Service Address Block */}
-                  <div className="border-t pt-4 space-y-2">
-                    <h3 className="font-semibold text-base text-blue-700">
-                      Ship To (Service Address)
-                    </h3>
-                    <input
-                      name="name"
-                      placeholder="Full Name"
-                      value={formData.name}
-                      onChange={handleChange}
-                      className="border p-2 rounded w-full"
-                      required
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        name="phone"
-                        type="tel"
-                        placeholder="Phone Number"
-                        value={formData.phone}
-                        onChange={handleChange}
-                        className="border p-2 rounded w-full"
-                        required
-                      />
-                      <input
-                        name="email"
-                        type="email"
-                        placeholder="Email Address"
-                        value={formData.email}
-                        onChange={handleChange}
-                        className="border p-2 rounded w-full"
-                        required
-                      />
-                    </div>
-                    <input
-                      name="serviceAddress1"
-                      placeholder="Address Line 1 (Building/Office)"
-                      value={formData.serviceAddress1}
-                      onChange={handleChange}
-                      className="border p-2 rounded w-full"
-                      required
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        name="serviceAddress2"
-                        placeholder="Flat/Office No"
-                        value={formData.serviceAddress2}
-                        onChange={handleChange}
-                        className="border p-2 rounded w-full"
-                      />
-                      <input
-                        name="serviceAddress3"
-                        placeholder="Road/Lane Name"
-                        value={formData.serviceAddress3}
-                        onChange={handleChange}
-                        className="border p-2 rounded w-full"
-                      />
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      <input
-                        type="number"
-                        name="servicePincode"
-                        placeholder="Pincode"
-                        value={formData.servicePincode}
-                        onChange={handleChange}
-                        className="border p-2 rounded w-full"
-                        required
-                      />
-                      <input
-                        name="serviceLocation"
-                        placeholder="Location"
-                        value={formData.serviceLocation}
-                        onChange={handleChange}
-                        className="border p-2 rounded w-full"
-                        required
-                      />
-                      <input
-                        name="serviceCity"
-                        placeholder="City"
-                        value={formData.serviceCity}
-                        onChange={handleChange}
-                        className="border p-2 rounded w-full"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {/* Billing Address Block */}
-                  <div className="border-t pt-4 space-y-2">
-                    <div className="flex justify-between items-center">
-                      <h3 className="font-semibold text-base text-blue-700">
-                        Bill To (Billing Address)
-                      </h3>
-                      <label className="flex items-center space-x-2 text-xs cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={sameAsShipping}
-                          onChange={(e) => setSameAsShipping(e.target.checked)}
-                        />
-                        <span>Same as Service Address</span>
-                      </label>
-                    </div>
-
-                    {!sameAsShipping && (
-                      <div className="space-y-2">
-                        <input
-                          name="billName"
-                          placeholder="Full Name"
-                          value={formData.billName}
-                          onChange={handleChange}
-                          className="border p-2 rounded w-full"
-                          required
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                          <input
-                            name="billPhone"
-                            type="tel"
-                            placeholder="Phone Number"
-                            value={formData.billPhone}
-                            onChange={handleChange}
-                            className="border p-2 rounded w-full"
-                            required
-                          />
-                          <input
-                            name="billEmail"
-                            type="email"
-                            placeholder="Email Address"
-                            value={formData.billEmail}
-                            onChange={handleChange}
-                            className="border p-2 rounded w-full"
-                            required
-                          />
-                        </div>
-                        <input
-                          name="billingAddress1"
-                          placeholder="Address Line 1"
-                          value={formData.billingAddress1}
-                          onChange={handleChange}
-                          className="border p-2 rounded w-full"
-                          required
-                        />
-                        <div className="grid grid-cols-3 gap-2">
-                          <input
-                            type="number"
-                            name="billingPincode"
-                            placeholder="Pincode"
-                            value={formData.billingPincode}
-                            onChange={handleChange}
-                            className="border p-2 rounded w-full"
-                            required
-                          />
-                          <input
-                            name="billingLocation"
-                            placeholder="Location"
-                            value={formData.billingLocation}
-                            onChange={handleChange}
-                            className="border p-2 rounded w-full"
-                            required
-                          />
-                          <input
-                            name="billingCity"
-                            placeholder="City"
-                            value={formData.billingCity}
-                            onChange={handleChange}
-                            className="border p-2 rounded w-full"
-                            required
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Coupon Selection Section */}
-                  <div className="border p-3 rounded-lg bg-gray-50 space-y-2">
-                    <label className="block font-medium text-xs text-gray-700">Apply Coupon</label>
-                    <div className="flex gap-2 items-center">
-                      <select
-                        name="couponSelect"
-                        id="couponSelect"
-                        value={selectedCoupon || ""}
-                        onChange={handleCouponChange}
-                        className="w-full p-2 border rounded text-xs bg-white"
-                      >
-                        <option value="">Select Coupon</option>
-                        {coupons?.map((co) => (
-                          <option key={co._id} value={co._id}>
-                            {co.couponCode} ({co.discountType === "percentage" ? `${co.discountValue}% OFF` : `₹${co.discountValue} OFF`})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {activeCoupon && (
-                      <p className="flex items-center gap-1.5 text-xs text-green-700 font-medium">
-                        <ReceiptIndianRupee size={14} />
-                        <strong>{activeCoupon.couponCode}</strong> applied successfully!
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Cost Summary & Actions */}
-                  <div className="pt-4 border-t space-y-3">
-                    <div className="bg-gray-50 p-3 rounded-lg space-y-1 text-xs">
-                      <div className="flex justify-between">
-                        <span>Service Cost:</span>
-                        <span>₹ {calculatedCost.toFixed(2)}</span>
-                      </div>
-
-                      {activeCoupon && (
-                        <div className="flex justify-between text-green-600 font-medium">
-                          <span>Discount ({activeCoupon.couponCode}):</span>
-                          <span>-₹ {discountAmount.toFixed(2)}</span>
-                        </div>
-                      )}
-
-                      <div className="flex justify-between border-b pb-1">
-                        <span>GST (18%):</span>
-                        <span>+₹ {gstAmount.toFixed(2)}</span>
-                      </div>
-
-                      <div className="flex justify-between text-sm font-bold pt-1 text-blue-600">
-                        <span>Total Estimated Cost:</span>
-                        <span>
-                          ₹{" "}
-                          {finalTotalCost.toLocaleString("en-IN", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </span>
-                      </div>
-                    </div>
-
-                    {submitMessage && (
-                      <p
-                        className={`text-center text-xs font-semibold ${submitMessage.includes("Error") || submitMessage.includes("failed") ? "text-red-600" : "text-green-600"}`}>
-                        {submitMessage}
-                      </p>
-                    )}
-
-                    <div className="flex items-center gap-2 text-xs">
-                      <input
-                        type="checkbox"
-                        id="termsAccept"
-                        checked={acceptCondition}
-                        onChange={(e) => setAcceptCondition(e.target.checked)}
-                      />
-                      <label htmlFor="termsAccept">
-                        I hereby accept all service <Link href={'/privacy-policy'} className="underline text-blue-600 font-semibold">Terms and conditions</Link> and policies. Please refer to our terms and conditions.
-                      </label>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={isSubmitting || !acceptCondition}
-                      className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded font-medium disabled:opacity-50">
-                      {isSubmitting ? "Processing..." : "Proceed to Payment"}
-                    </button>
-                  </div>
-                </form>
+              {pincodeStatus === "invalid" && (
+                <p className="text-center text-sm text-red-600">
+                  Sorry, we do not service this pincode yet.
+                </p>
               )}
             </div>
-          </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+              <div className="flex items-center justify-between rounded border border-green-300 bg-green-50 p-2.5">
+                <span>
+                  Pincode: <strong>{pincode}</strong> (Serviceable)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsPincodeValid(false)}
+                  className="text-xs text-blue-600 underline">
+                  Change
+                </button>
+              </div>
+
+              <Select
+                label="Service Category"
+                name="category"
+                value={formData.category}
+                onChange={handleChange}
+                required>
+                <option value="">-- Select Category --</option>
+                {categories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </Select>
+
+              {categoryData?.perSqFt ? (
+                <Input
+                  label="Area (sq.ft)"
+                  type="number"
+                  name="area"
+                  value={formData.area}
+                  onChange={handleChange}
+                  placeholder="Enter total area"
+                  required
+                />
+              ) : (
+                bhkOptions.length > 0 && (
+                  <Select
+                    label="Property Type"
+                    name="bhkType"
+                    value={formData.bhkType}
+                    onChange={handleChange}
+                    required>
+                    <option value="">-- Select --</option>
+                    {bhkOptions.map((bhk) => (
+                      <option key={bhk} value={bhk}>
+                        {bhk}
+                      </option>
+                    ))}
+                  </Select>
+                )
+              )}
+
+              <Select
+                label="Service Type"
+                name="serviceType"
+                value={formData.serviceType}
+                onChange={handleChange}>
+                <option value="single">Single Contract Service</option>
+                <option value="annual">
+                  Annual Contract Service (Includes 3 free visits)
+                </option>
+              </Select>
+
+              {formData.serviceType === "single" ? (
+                <Input
+                  label="Date of Service"
+                  type="date"
+                  name="dateOfService"
+                  value={formData.dateOfService}
+                  min={minDate}
+                  onChange={handleChange}
+                  required
+                />
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <Input
+                    label="First Service Date"
+                    type="date"
+                    name="firstServiceDate"
+                    min={minDate}
+                    value={formData.firstServiceDate}
+                    onChange={handleChange}
+                    required
+                  />
+                  <Select
+                    label="Preferred Day"
+                    name="preferredDay"
+                    value={formData.preferredDay}
+                    onChange={handleChange}
+                    required>
+                    <option value="">-- Select Day --</option>
+                    {DAYS.map((day) => (
+                      <option key={day}>{day}</option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+
+              <Select
+                label="Preferred Time Slot"
+                name="preferredTime"
+                value={formData.preferredTime}
+                onChange={handleChange}
+                required>
+                <option value="">-- Select Time Slot --</option>
+                {TIME_SLOTS.map((time) => (
+                  <option key={time}>{time}</option>
+                ))}
+              </Select>
+
+              <AddressFields
+                prefix="service"
+                title="Ship To (Service Address)"
+                formData={formData}
+                handleChange={handleChange}
+              />
+
+              <div className="border-t pt-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-semibold text-blue-700">
+                    Bill To (Billing Address)
+                  </h3>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={sameAsShipping}
+                      onChange={(event) =>
+                        setSameAsShipping(event.target.checked)
+                      }
+                    />
+                    Same as Service Address
+                  </label>
+                </div>
+                {!sameAsShipping && (
+                  <AddressFields
+                    prefix="billing"
+                    title=""
+                    formData={formData}
+                    handleChange={handleChange}
+                  />
+                )}
+              </div>
+
+              <div className="space-y-2 rounded-lg border bg-gray-50 p-3">
+                <label className="block text-xs font-medium text-gray-700">
+                  Apply Coupon
+                </label>
+                <select
+                  value={selectedCoupon || ""}
+                  onChange={handleCouponChange}
+                  className="w-full rounded border bg-white p-2 text-xs">
+                  <option value="">Select Coupon</option>
+                  {coupons.map((coupon) => (
+                    <option key={coupon._id} value={coupon._id}>
+                      {coupon.couponCode} (
+                      {coupon.discountType === "percentage"
+                        ? `${coupon.discountValue}% OFF`
+                        : `₹${coupon.discountValue} OFF`}
+                      )
+                    </option>
+                  ))}
+                </select>
+                {activeCoupon && (
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-green-700">
+                    <ReceiptIndianRupee size={14} />
+                    <strong>{activeCoupon.couponCode}</strong> applied
+                    successfully!
+                  </p>
+                )}
+              </div>
+
+              <CostSummary
+                calculatedCost={calculatedCost}
+                activeCoupon={activeCoupon}
+                discountAmount={discountAmount}
+                gstAmount={gstAmount}
+                finalTotalCost={finalTotalCost}
+              />
+
+              {submitMessage && (
+                <p
+                  className={`text-center text-xs font-semibold ${/Error|failed|cancelled/i.test(submitMessage) ? "text-red-600" : "text-green-600"}`}>
+                  {submitMessage}
+                </p>
+              )}
+              <label className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={acceptCondition}
+                  onChange={(event) => setAcceptCondition(event.target.checked)}
+                />
+                <span>
+                  I hereby accept all service{" "}
+                  <Link
+                    href="/privacy-policy"
+                    className="font-semibold text-blue-600 underline">
+                    Terms and conditions
+                  </Link>{" "}
+                  and policies.
+                </span>
+              </label>
+              <button
+                type="submit"
+                disabled={isSubmitting || !acceptCondition}
+                className="w-full rounded bg-blue-600 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50">
+                {isSubmitting ? "Processing..." : "Proceed to Payment"}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AddressFields({ prefix, title, formData, handleChange }) {
+  const isService = prefix === "service";
+
+  return (
+    <div className="space-y-2 border-t pt-4">
+      {title && (
+        <h3 className="text-base font-semibold text-blue-700">{title}</h3>
+      )}
+      <Input
+        name={isService ? "name" : "billName"}
+        value={formData[isService ? "name" : "billName"]}
+        onChange={handleChange}
+        placeholder="Full Name"
+        required
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <Input
+          name={isService ? "phone" : "billPhone"}
+          type="tel"
+          value={formData[isService ? "phone" : "billPhone"]}
+          onChange={handleChange}
+          placeholder="Phone Number"
+          required
+        />
+        <Input
+          name={isService ? "email" : "billEmail"}
+          type="email"
+          value={formData[isService ? "email" : "billEmail"]}
+          onChange={handleChange}
+          placeholder="Email Address"
+          required
+        />
+      </div>
+      <Input
+        name={isService ? "serviceAddress1" : "billingAddress1"}
+        value={formData[isService ? "serviceAddress1" : "billingAddress1"]}
+        onChange={handleChange}
+        placeholder={
+          isService ? "Address Line 1 (Building/Office)" : "Address Line 1"
+        }
+        required
+      />
+      {isService && (
+        <div className="grid grid-cols-2 gap-2">
+          <Input
+            name="serviceAddress2"
+            value={formData.serviceAddress2}
+            onChange={handleChange}
+            placeholder="Flat/Office No"
+          />
+          <Input
+            name="serviceAddress3"
+            value={formData.serviceAddress3}
+            onChange={handleChange}
+            placeholder="Road/Lane Name"
+          />
         </div>
       )}
-    </>
+      <div
+        className={
+          isService ? "grid grid-cols-3 gap-2" : "grid grid-cols-3 gap-2"
+        }>
+        <Input
+          type="number"
+          name={isService ? "servicePincode" : "billingPincode"}
+          value={formData[isService ? "servicePincode" : "billingPincode"]}
+          onChange={handleChange}
+          placeholder="Pincode"
+          required
+        />
+        <Input
+          name={isService ? "serviceLocation" : "billingLocation"}
+          value={formData[isService ? "serviceLocation" : "billingLocation"]}
+          onChange={handleChange}
+          placeholder="Location"
+          required
+        />
+        <Input
+          name={isService ? "serviceCity" : "billingCity"}
+          value={formData[isService ? "serviceCity" : "billingCity"]}
+          onChange={handleChange}
+          placeholder="City"
+          required
+        />
+      </div>
+    </div>
+  );
+}
+
+function CostSummary({
+  calculatedCost,
+  activeCoupon,
+  discountAmount,
+  gstAmount,
+  finalTotalCost,
+}) {
+  return (
+    <div className="space-y-1 rounded-lg bg-gray-50 p-3 text-xs">
+      <div className="flex justify-between">
+        <span>Service Cost:</span>
+        <span>₹ {calculatedCost.toFixed(2)}</span>
+      </div>
+      {activeCoupon && (
+        <div className="flex justify-between font-medium text-green-600">
+          <span>Discount ({activeCoupon.couponCode}):</span>
+          <span>-₹ {discountAmount.toFixed(2)}</span>
+        </div>
+      )}
+      <div className="flex justify-between border-b pb-1">
+        <span>GST (18%):</span>
+        <span>+₹ {gstAmount.toFixed(2)}</span>
+      </div>
+      <div className="flex justify-between pt-1 text-sm font-bold text-blue-600">
+        <span>Total Estimated Cost:</span>
+        <span>
+          ₹{" "}
+          {finalTotalCost.toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}
+        </span>
+      </div>
+    </div>
   );
 }
