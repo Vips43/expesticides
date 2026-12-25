@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const BookServiceModal = dynamic(
   () => import("./BookServiceModal"),
@@ -19,6 +19,12 @@ const BookServiceModal = dynamic(
 
 export default function LazyBookServiceModal() {
   const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    const openModal = () => setIsOpen(true);
+    window.addEventListener("open-booking-modal", openModal);
+    return () => window.removeEventListener("open-booking-modal", openModal);
+  }, []);
 
   return (
     <>
